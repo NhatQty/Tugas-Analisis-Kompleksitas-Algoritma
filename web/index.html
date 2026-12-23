@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101820">
+<title>CineFind — Streaming &amp; Pencarian Film Binary Search</title>
+<meta name="description" content="CineFind — platform pencarian film dengan binary search iteratif dan rekursif. Dataset MovieLens, benchmark running time, dan visualisasi langkah algoritma.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="logo" href="#/" aria-label="CineFind beranda">
+      <span class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M9.4 6.6 17.6 12 9.4 17.4V6.6Z" fill="#072228"/>
+          <rect x="2.6" y="4.4" width="18.8" height="15.2" rx="3.4" stroke="#072228" stroke-width="1.7"/>
+        </svg>
+      </span>
+      <span class="logo-word">Cine<span>Find</span></span>
+    </a>
+
+    <nav class="nav-links" id="navLinks" aria-label="Navigasi utama">
+      <a href="#/" data-route="/">Home</a>
+      <a href="#/explore" data-route="/explore">Explore</a>
+      <a href="#/lab" data-route="/lab">Algorithm Lab</a>
+      <a href="#/benchmark" data-route="/benchmark">Benchmark</a>
+      <a href="#/search" data-route="/search">Search</a>
+    </nav>
+
+    <div class="nav-right">
+      <button class="nav-search" id="navSearchBtn" type="button" aria-label="Cari film">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <span>Cari film</span>
+      </button>
+      <div class="dataset-badge" id="datasetBadge" title="Dataset dimuat sekali di startup backend">memuat…</div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Buka menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ================= HOME ================= -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-beams"></div>
+        <div class="hero-vignette"></div>
+      </div>
+      <div class="container hero-content">
+        <span class="hero-chip"><span class="dot"></span> Featured · MovieLens Dataset</span>
+        <h1 id="heroTitle">Memuat film pilihan…</h1>
+        <div class="hero-meta" id="heroMeta">
+          <span class="pill ghost" id="heroId">movieId —</span>
+          <span class="sep" aria-hidden="true"></span>
+          <div class="genres" id="heroGenres"></div>
+        </div>
+        <p class="hero-desc">
+          CineFind memadukan pengalaman browsing film yang sinematik dengan dua implementasi
+          binary search — iteratif dan rekursif — lengkap dengan visualisasi langkah pencarian
+          dan benchmark running time yang diukur secara nyata.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#/explore">
+            Jelajahi Film
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#/lab">Buka Algorithm Lab</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="v num" id="heroStatSize">—</div><div class="k">Film di dataset</div></div>
+          <div class="hero-stat"><div class="v">O(log n)</div><div class="k">Kompleksitas pencarian</div></div>
+          <div class="hero-stat"><div class="v">2</div><div class="k">Varian algoritma</div></div>
+        </div>
+      </div>
+      <div class="hero-fade" aria-hidden="true"></div>
+    </div>
+
+    <section class="section container" data-reveal>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Featured Movies</span>
+          <h2 style="margin-top:14px">Koleksi Pilihan CineFind</h2>
+          <p class="section-sub">Diacak dari seluruh rentang movieId dan diambil langsung melalui endpoint pencarian backend.</p>
+        </div>
+        <div class="head-actions carousel-nav">
+          <button class="icon-btn" id="carouselPrev" type="button" aria-label="Sebelumnya">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
+          </button>
+          <button class="icon-btn" id="carouselNext" type="button" aria-label="Berikutnya">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="carousel-wrap">
+        <div class="carousel" id="homeCarousel" tabindex="0" aria-label="Daftar film pilihan"></div>
+      </div>
+    </section>
+
+    <section class="section container" data-reveal>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Browse by Genre</span>
+          <h2 style="margin-top:14px">Jelajahi Genre</h2>
+          <p class="section-sub">Genre dihitung dari film yang sudah dimuat melalui API — bukan data statis.</p>
+        </div>
+      </div>
+      <div class="genre-grid" id="genreGrid"></div>
+    </section>
+
+    <section class="section container" id="homeCatalogSection" data-reveal>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Movie Catalog</span>
+          <h2 style="margin-top:14px">Katalog Film</h2>
+          <p class="section-sub">Telusuri koleksi, filter berdasarkan genre, dan urutkan sesuai kebutuhan.</p>
+        </div>
+      </div>
+      <div id="homeCatalogHost"></div>
+    </section>
+  </section>
+
+  <!-- ================= EXPLORE ================= -->
+  <section id="view-explore" class="view">
+    <div class="container page-head">
+      <span class="eyebrow">Explore</span>
+      <h1>Jelajahi Koleksi CineFind</h1>
+      <p>Seluruh film di bawah ini diambil dari backend melalui binary search. Perluas katalog
+        kapan saja, atau cari satu judul secara langsung berdasarkan movieId.</p>
+    </div>
+    <div class="container" style="padding-bottom:70px">
+      <div id="exploreCatalogHost"></div>
+    </div>
+  </section>
+
+  <!-- ================= SEARCH ================= -->
+  <section id="view-search" class="view">
+    <div class="container page-head">
+      <span class="eyebrow">Search</span>
+      <h1>Cari Film</h1>
+      <p>Masukkan <b>movieId</b> untuk mencari satu judul. Pilih iteratif, rekursif, atau
+        bandingkan keduanya sekaligus.</p>
+    </div>
+
+    <div class="container" style="padding-bottom:70px; max-width:920px">
+      <div class="panel-card">
+        <div class="panel-title">Pencarian berdasarkan movieId</div>
+        <p class="panel-sub">Dataset terurut ascending memungkinkan pencarian dalam O(log n) tanpa memuat seluruh data ke browser.</p>
+        <div class="form-row">
+          <div class="field">
+            <label for="movieIdInput">Movie ID</label>
+            <div class="search-field">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="input" id="movieIdInput" type="number" inputmode="numeric" min="0" placeholder="contoh: 1" autocomplete="off">
+            </div>
+          </div>
+          <div class="field shrink">
+            <label for="algoSelect">Algoritma</label>
+            <select class="input" id="algoSelect" aria-label="Pilih algoritma">
+              <option value="iterative">Binary Search Iteratif</option>
+              <option value="recursive">Binary Search Rekursif</option>
+              <option value="both">Bandingkan keduanya</option>
+            </select>
+          </div>
+          <div class="field shrink">
+            <label aria-hidden="true">&nbsp;</label>
+            <button id="searchBtn" class="btn btn-primary" type="button">Cari</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="searchLoading" class="loading hidden" style="margin-top:20px" aria-live="polite">
+        <span class="spinner"></span> Menjalankan binary search…
+      </div>
+      <div id="searchError" class="message error hidden" style="margin-top:20px"></div>
+      <div id="searchNotFound" class="message warn hidden" style="margin-top:20px">Film dengan movieId tersebut tidak ditemukan dalam dataset.</div>
+
+      <div id="searchResult" class="result-card hidden">
+        <div class="result-head">
+          <span id="resultMovieId" class="pill"></span>
+          <span id="resultAlgo" class="pill ghost"></span>
+          <span id="resultTime" class="pill ghost"></span>
+        </div>
+        <h2 id="resultTitle"></h2>
+        <div id="resultGenres" class="genres"></div>
+        <div class="result-actions">
+          <a class="btn btn-primary" id="resultDetailLink" href="#/">Lihat Detail Film</a>
+          <a class="btn btn-ghost" id="resultLabLink" href="#/lab">Uji di Algorithm Lab</a>
+        </div>
+      </div>
+
+      <div id="compareBox" class="result-card hidden" style="margin-top:22px">
+        <div class="panel-title" style="font-family:var(--font-head);font-weight:700;margin-bottom:16px">Perbandingan Kedua Algoritma</div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Algoritma</th><th>Ditemukan</th><th class="num">movieId</th><th>Judul</th><th class="num">Waktu</th></tr></thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+        <p id="compareSame" class="table-caption"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ALGORITHM LAB ================= -->
+  <section id="view-lab" class="view">
+    <div class="container" style="padding-top:calc(var(--nav-h) + 44px); padding-bottom:70px">
+      <div class="lab-hero" data-reveal>
+        <span class="eyebrow">Algorithm Lab</span>
+        <h1>Lihat Binary Search Bekerja</h1>
+        <p>Visualisasikan setiap langkah pencarian — <b>low</b>, <b>mid</b>, dan <b>high</b> —
+          pada dataset yang sudah terurut. Semua angka berasal dari trace nyata yang direkam
+          backend saat algoritma dieksekusi, bukan simulasi.</p>
+        <div class="formula">mid = low + (high − low) / 2 &nbsp;·&nbsp; O(log n)</div>
+      </div>
+
+      <div class="lab-grid">
+        <div class="panel-card lab-panel-sticky" data-reveal>
+          <div class="panel-title">Konfigurasi Pencarian</div>
+          <p class="panel-sub">Atur target dan algoritma sebelum mengeksekusi.</p>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="field">
+              <label for="labId">Movie ID</label>
+              <div class="search-field">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input class="input" id="labId" type="number" inputmode="numeric" min="0" placeholder="contoh: 2500" autocomplete="off">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="labSize">Ukuran dataset</label>
+              <input class="input" id="labSize" type="text" value="memuat…" disabled>
+            </div>
+
+            <div class="field">
+              <label>Algoritma</label>
+              <div class="seg" id="labAlgoSeg" role="tablist">
+                <button type="button" class="active" data-algo="iterative">Iteratif</button>
+                <button type="button" data-algo="recursive">Rekursif</button>
+                <button type="button" data-algo="both">Bandingkan</button>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="labRunBtn" type="button" style="height:47px">Eksekusi Pencarian</button>
+          </div>
+
+          <div id="labLoading" class="loading hidden" style="margin-top:18px"><span class="spinner"></span> Menjalankan trace…</div>
+          <div id="labError" class="message error hidden" style="margin-top:18px"></div>
+          <div id="labNotFound" class="message warn hidden" style="margin-top:18px">Target tidak ditemukan — langkah di bawah menunjukkan rentang yang tersisa.</div>
+        </div>
+
+        <div data-reveal>
+          <!-- single algorithm result -->
+          <div id="labResult" class="result-card hidden" style="margin-top:0">
+            <div class="result-head">
+              <span id="labStatus" class="pill"></span>
+              <span id="labAlgoLabel" class="pill ghost"></span>
+              <span id="labTime" class="pill ghost"></span>
+            </div>
+            <h2 id="labTitle" style="font-size:clamp(20px,2.4vw,28px)"></h2>
+            <div id="labGenres" class="genres"></div>
+            <div class="result-stats">
+              <div class="stat-tile"><div class="k">movieId</div><div class="v num" id="labMovieId">—</div></div>
+              <div class="stat-tile"><div class="k">Running time</div><div class="v num accent" id="labElapsed">—</div></div>
+              <div class="stat-tile"><div class="k">Jumlah perbandingan</div><div class="v num coral" id="labComparisons">—</div></div>
+            </div>
+          </div>
+
+          <!-- compare result -->
+          <div id="labCompare" class="hidden" style="margin-top:0">
+            <div class="compare-grid">
+              <div class="compare-card iter">
+                <h4>Binary Search Iteratif <span class="tag">iterative</span></h4>
+                <div class="compare-kv"><span class="k">Status</span><span class="v" id="cmpIterStatus">—</span></div>
+                <div class="compare-kv"><span class="k">movieId</span><span class="v num" id="cmpIterId">—</span></div>
+                <div class="compare-kv"><span class="k">Judul</span><span class="v" id="cmpIterTitle" style="font-weight:500">—</span></div>
+                <div class="compare-kv"><span class="k">Running time</span><span class="v accent num" id="cmpIterTime">—</span></div>
+                <div class="compare-kv"><span class="k">Perbandingan</span><span class="v num" id="cmpIterSteps">—</span></div>
+              </div>
+              <div class="compare-card rec">
+                <h4>Binary Search Rekursif <span class="tag">recursive</span></h4>
+                <div class="compare-kv"><span class="k">Status</span><span class="v" id="cmpRecStatus">—</span></div>
+                <div class="compare-kv"><span class="k">movieId</span><span class="v num" id="cmpRecId">—</span></div>
+                <div class="compare-kv"><span class="k">Judul</span><span class="v" id="cmpRecTitle" style="font-weight:500">—</span></div>
+                <div class="compare-kv"><span class="k">Running time</span><span class="v coral num" id="cmpRecTime">—</span></div>
+                <div class="compare-kv"><span class="k">Perbandingan</span><span class="v num" id="cmpRecSteps">—</span></div>
+              </div>
+            </div>
+            <div class="viz" style="margin-top:20px">
+              <div class="viz-sub" id="cmpVerdict" style="margin:0"></div>
+              <div class="seg" id="cmpTraceSeg" style="margin-top:14px">
+                <button type="button" class="active" data-trace="iterative">Trace iteratif</button>
+                <button type="button" data-trace="recursive">Trace rekursif</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- visualization -->
+          <div id="vizBox" class="viz hidden" style="margin-top:20px">
+            <h3>Search Process Visualization</h3>
+            <p class="viz-sub">Rentang aktif pada dataset, posisi mid, dan keputusan pada langkah berjalan.</p>
+
+            <div class="viz-range-labels"><span>index 0</span><span id="vizMaxLabel">—</span></div>
+            <div class="viz-bar" id="vizBar">
+              <div class="viz-range" id="vizRange"></div>
+              <div class="viz-mid" id="vizMid"></div>
+            </div>
+
+            <div class="viz-nums">
+              <div class="viz-num low"><div class="k">low</div><div class="v num" id="vizLow">—</div></div>
+              <div class="viz-num mid"><div class="k">mid</div><div class="v num" id="vizMidVal">—</div></div>
+              <div class="viz-num high"><div class="k">high</div><div class="v num" id="vizHigh">—</div></div>
+            </div>
+
+            <div class="viz-decision">
+              <span class="dv">Perbandingan saat ini</span>
+              <code id="vizDecision">—</code>
+            </div>
+
+            <div class="viz-controls">
+              <button class="icon-btn" id="vizPrev" type="button" aria-label="Langkah sebelumnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
+              </button>
+              <button class="btn btn-ghost btn-sm" id="vizPlay" type="button">Putar</button>
+              <button class="icon-btn" id="vizNext" type="button" aria-label="Langkah berikutnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+              </button>
+              <button class="btn btn-ghost btn-sm" id="vizReset" type="button">Ulang</button>
+              <span class="viz-step-label">Langkah <b id="vizStepNow">0</b> / <b id="vizStepTotal">0</b></span>
+            </div>
+
+            <div class="table-wrap viz-table">
+              <table class="table">
+                <thead><tr><th class="num">Langkah</th><th class="num">low</th><th class="num">mid</th><th class="num">high</th><th>nilai[mid]</th><th>Keputusan</th></tr></thead>
+                <tbody id="vizTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BENCHMARK ================= -->
+  <section id="view-benchmark" class="view">
+    <div class="container page-head">
+      <span class="eyebrow">Benchmark</span>
+      <h1>Running Time Comparison</h1>
+      <p>Semua angka adalah pengukuran waktu aktual saat tombol ditekan — bukan simulasi atau
+        angka tetap. Ukuran dataset diambil sebagai prefix slice terurut.</p>
+    </div>
+
+    <div class="container" style="padding-bottom:70px">
+      <div class="panel-card" data-reveal>
+        <div class="panel-title">Konfigurasi Benchmark</div>
+        <p class="panel-sub">Pilih skenario pencarian dan jumlah iterasi, lalu jalankan pengukuran.</p>
+        <div class="bench-config">
+          <div class="field">
+            <label for="benchCase">Skenario pencarian</label>
+            <select class="input" id="benchCase" aria-label="Kasus pencarian">
+              <option value="hit">Kasus ditemukan (hit)</option>
+              <option value="miss">Kasus tidak ditemukan (miss)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="benchIters">Jumlah iterasi</label>
+            <select class="input" id="benchIters" aria-label="Jumlah iterasi">
+              <option value="5000">5.000 iterasi</option>
+              <option value="20000" selected>20.000 iterasi</option>
+              <option value="50000">50.000 iterasi</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="benchBtn" aria-hidden="true">&nbsp;</label>
+            <button id="benchBtn" class="btn btn-primary" type="button">Jalankan Benchmark</button>
+          </div>
+        </div>
+        <div class="sizes-row" id="benchSizesRow" hidden>
+          <span class="lbl">Ukuran dataset</span>
+        </div>
+      </div>
+
+      <div id="benchLoading" class="loading hidden" style="margin-top:22px"><span class="spinner"></span> Mengukur running time…</div>
+      <div id="benchError" class="message error hidden" style="margin-top:22px"></div>
+
+      <div id="benchResult" class="hidden">
+        <div class="bench-summary" id="benchSummary" data-reveal></div>
+
+        <div style="margin-top:34px" data-reveal>
+          <div class="section-head" style="margin-bottom:16px">
+            <div>
+              <span class="eyebrow">Hasil</span>
+              <h2 style="font-size:22px;margin-top:12px">Tabel Perbandingan</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th class="num">Ukuran dataset</th>
+                  <th class="num">Iteratif (rata² ns)</th>
+                  <th class="num">Rekursif (rata² ns)</th>
+                  <th class="num">Iteratif total</th>
+                  <th class="num">Rekursif total</th>
+                </tr>
+              </thead>
+              <tbody id="benchBody"></tbody>
+            </table>
+          </div>
+          <p class="table-caption" id="benchCaption"></p>
+        </div>
+
+        <div class="chart-grid" data-reveal>
+          <div class="chart-card">
+            <h3>Rata-rata Running Time</h3>
+            <p class="chart-sub">Nanoseconds per pencarian untuk tiap ukuran dataset</p>
+            <div class="chart-holder"><canvas id="chartAvg"></canvas></div>
+            <div class="chart-legend">
+              <span class="lg"><span class="sw" style="background:#00C2A8"></span> Iteratif</span>
+              <span class="lg"><span class="sw" style="background:#FF6B6B"></span> Rekursif</span>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Total Running Time</h3>
+            <p class="chart-sub">Total waktu seluruh iterasi untuk tiap ukuran dataset</p>
+            <div class="chart-holder"><canvas id="chartTotal"></canvas></div>
+            <div class="chart-legend">
+              <span class="lg"><span class="sw" style="background:#00C2A8"></span> Iteratif</span>
+              <span class="lg"><span class="sw" style="background:#FF6B6B"></span> Rekursif</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MOVIE DETAIL ================= -->
+  <section id="view-movie" class="view">
+    <div id="movieView"></div>
+  </section>
+
+  <!-- Shared catalog component (moved between Home & Explore hosts) -->
+  <div id="catalogRoot" class="catalog hidden">
+    <div class="catalog-toolbar">
+      <div class="search-field">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" id="catQuery" type="search" placeholder="Filter judul, genre, atau movieId…" autocomplete="off">
+      </div>
+      <select class="input" id="catSort" aria-label="Urutkan katalog">
+        <option value="id-asc">Urutkan: movieId naik</option>
+        <option value="id-desc">Urutkan: movieId turun</option>
+        <option value="title-asc">Urutkan: Judul A–Z</option>
+        <option value="title-desc">Urutkan: Judul Z–A</option>
+      </select>
+    </div>
+    <div class="chip-row" id="catGenres"></div>
+    <div class="catalog-meta" id="catMeta"></div>
+    <div class="movie-grid" id="catGrid"></div>
+    <div class="empty-state hidden" id="catEmpty">
+      <h3>Tidak ada film yang cocok</h3>
+      <p>Coba ubah kata kunci, pilih genre lain, atau muat lebih banyak film.</p>
+    </div>
+    <div class="catalog-footer">
+      <div class="pager" id="catPager"></div>
+      <button class="btn btn-ghost" id="catLoadMore" type="button">Muat lebih banyak film</button>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="foot-brand">Cine<span>Find</span></div>
+    <p>Tugas Besar Analisis Kompleksitas Algoritma · Binary Search Iteratif &amp; Rekursif · Dataset MovieLens</p>
+  </div>
+</footer>
+
+<script src="/web/app.js"></script>
+</body>
+</html>
