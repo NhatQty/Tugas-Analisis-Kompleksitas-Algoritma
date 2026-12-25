@@ -3,11 +3,13 @@ package main
 import (
 	"embed"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -236,8 +238,35 @@ func handleBenchmark(w http.ResponseWriter, r *http.Request) {
 			iterations = n
 		}
 	}
-	report := runBenchmark(movies, iterations)
+	sizes, err := parseSizes(r.URL.Query().Get("sizes"), len(movies))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+		return
+	}
+	report := runBenchmark(movies, iterations, sizes)
 	writeJSON(w, http.StatusOK, report)
+}
+
+// parseSizes membaca ukuran input dari user, misalnya "10, 500, 2000".
+// Jika kosong, dipakai ukuran bawaan.
+func parseSizes(raw string, max int) ([]int, error) {
+	if strings.TrimSpace(raw) == "" {
+		return benchSizes(max), nil
+	}
+	parts := strings.Split(raw, ",")
+	if len(parts) > 10 {
+		return nil, fmt.Errorf("maksimal 10 ukuran input")
+	}
+	sizes := []int{}
+	for _, p := range parts {
+		n, err := strconv.Atoi(strings.TrimSpace(p))
+		if err != nil || n < 1 || n > max {
+			return nil, fmt.Errorf("ukuran input harus angka 1 sampai %d, dipisah koma, tanpa titik", max)
+		}
+		sizes = append(sizes, n)
+	}
+	slices.Sort(sizes)
+	return slices.Compact(sizes), nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, data interface{}) {

@@ -33,7 +33,7 @@ const minRoundDuration = 10 * time.Millisecond
 
 var benchSink int
 
-func runBenchmark(movies []Movie, iterations int) BenchmarkReport {
+func runBenchmark(movies []Movie, iterations int, sizes []int) BenchmarkReport {
 	if iterations <= 0 {
 		iterations = 20000
 	}
@@ -42,7 +42,6 @@ func runBenchmark(movies []Movie, iterations int) BenchmarkReport {
 	}
 
 	started := time.Now()
-	sizes := benchSizes(len(movies))
 	rng := rand.New(rand.NewSource(42))
 
 	report := BenchmarkReport{
