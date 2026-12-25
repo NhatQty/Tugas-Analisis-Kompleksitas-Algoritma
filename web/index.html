@@ -370,6 +370,7 @@
             <select class="input" id="benchCase" aria-label="Kasus pencarian">
               <option value="hit">Kasus ditemukan (hit)</option>
               <option value="miss">Kasus tidak ditemukan (miss)</option>
+              <option value="best">Best case (target di tengah)</option>
             </select>
           </div>
           <div class="field">
@@ -437,6 +438,20 @@
             <div class="chart-legend">
               <span class="lg"><span class="sw" style="background:#00C2A8"></span> Iteratif</span>
               <span class="lg"><span class="sw" style="background:#FF6B6B"></span> Rekursif</span>
+            </div>
+          </div>
+
+          <div class="chart-card chart-card-wide">
+            <h3>Best / Average / Worst Case</h3>
+            <p class="chart-sub">Running time ketiga kasus binary search pada tiap ukuran dataset — best case ditemukan di perbandingan pertama, average case memakai target acak, worst case tidak ada di dataset</p>
+            <div class="chart-holder"><canvas id="chartCases"></canvas></div>
+            <div class="chart-legend">
+              <span class="lg"><span class="sw" style="background:#00C2A8"></span> Best iteratif</span>
+              <span class="lg"><span class="sw" style="background:#7BE8D8"></span> Best rekursif</span>
+              <span class="lg"><span class="sw" style="background:#F4F1EA"></span> Avg iteratif</span>
+              <span class="lg"><span class="sw" style="background:#A8B4B8"></span> Avg rekursif</span>
+              <span class="lg"><span class="sw" style="background:#FF6B6B"></span> Worst iteratif</span>
+              <span class="lg"><span class="sw" style="background:#FFA8A8"></span> Worst rekursif</span>
             </div>
           </div>
         </div>
