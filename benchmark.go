@@ -51,12 +51,18 @@ func runBenchmark(movies []Movie, iterations int) BenchmarkReport {
 		StartedAt:   started.UTC(),
 	}
 
-	results := make([]BenchmarkResult, len(sizes)*4)
+	results := make([]BenchmarkResult, len(sizes)*6)
 	resultIndex := 0
 
 	for i := 0; i < len(sizes); i++ {
 		size := sizes[i]
 		part := movies[:size]
+
+		bestTargets := make([]int, iterations)
+		middle := (size - 1) / 2
+		for j := 0; j < iterations; j++ {
+			bestTargets[j] = part[middle].MovieID
+		}
 
 		hitTargets := make([]int, iterations)
 		for j := 0; j < iterations; j++ {
@@ -69,6 +75,10 @@ func runBenchmark(movies []Movie, iterations int) BenchmarkReport {
 			missTargets[j] = maxID + 1 + rng.Intn(1000000)
 		}
 
+		results[resultIndex] = benchAlgo("iterative", "best", part, bestTargets, iterations)
+		resultIndex++
+		results[resultIndex] = benchAlgo("recursive", "best", part, bestTargets, iterations)
+		resultIndex++
 		results[resultIndex] = benchAlgo("iterative", "hit", part, hitTargets, iterations)
 		resultIndex++
 		results[resultIndex] = benchAlgo("recursive", "hit", part, hitTargets, iterations)
