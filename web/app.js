@@ -914,9 +914,10 @@ async function runBenchmark() {
   show($("benchError"), false);
   show($("benchResult"), false);
   const iters = $("benchIters").value;
+  const sizes = $("benchSizes").value.trim();
   setLoading(true, $("benchLoading"), $("benchBtn"));
   try {
-    const report = await fetchJSON(`/api/benchmark?iterations=${encodeURIComponent(iters)}`);
+    const report = await fetchJSON(`/api/benchmark?iterations=${encodeURIComponent(iters)}&sizes=${encodeURIComponent(sizes)}`);
     lastBench = report;
     show($("benchResult"), true);
     renderBenchmark(report);
