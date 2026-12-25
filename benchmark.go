@@ -29,6 +29,8 @@ type BenchmarkReport struct {
 
 const benchRounds = 7
 
+const minRoundDuration = 10 * time.Millisecond
+
 var benchSink int
 
 func runBenchmark(movies []Movie, iterations int) BenchmarkReport {
@@ -110,17 +112,26 @@ func benchAlgo(algo string, caseName string, part []Movie, targets []int, iterat
 	minAvg := 0.0
 	maxAvg := 0.0
 
+	totalRuns := 0
 	for r := 0; r < benchRounds; r++ {
 		t0 := time.Now()
 		local := 0
-		for i := 0; i < iterations; i++ {
-			local += runSearch(algo, part, targets[i])
+		runs := 0
+		var elapsed time.Duration
+		// ulangi sampai cukup lama supaya terbaca oleh timer (penting di Windows)
+		for elapsed < minRoundDuration {
+			for i := 0; i < iterations; i++ {
+				local += runSearch(algo, part, targets[i])
+			}
+			runs += iterations
+			elapsed = time.Since(t0)
 		}
-		el := time.Since(t0).Nanoseconds()
+		el := elapsed.Nanoseconds()
 		benchSink += local
 		total += el
+		totalRuns += runs
 
-		avg := float64(el) / float64(iterations)
+		avg := float64(el) / float64(runs)
 		if r == 0 || avg < minAvg {
 			minAvg = avg
 		}
@@ -129,10 +140,10 @@ func benchAlgo(algo string, caseName string, part []Movie, targets []int, iterat
 		}
 	}
 
-	overall := float64(total) / float64(benchRounds*iterations)
+	overall := float64(total) / float64(totalRuns)
 	return BenchmarkResult{
 		Size: len(part), Algo: algo, Case: caseName,
-		Runs: benchRounds * iterations, Rounds: benchRounds,
+		Runs: totalRuns, Rounds: benchRounds,
 		TotalNs: total, AvgNs: overall,
 		MinRoundAvgNs: minAvg, MaxRoundAvgNs: maxAvg,
 	}
