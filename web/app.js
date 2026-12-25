@@ -949,7 +949,7 @@ function renderBenchmark(report) {
     ["Iterasi", fmtInt(report.iterations), false],
     ["Putaran / ukuran", report.rounds, false],
     ["Durasi pengukuran", fmtInt(report.durationMs) + " ms", true],
-    ["Skenario", caseName === "hit" ? "Ditemukan (hit)" : "Tidak ditemukan (miss)", false],
+    ["Skenario", caseName === "best" ? "Best case (target di tengah)" : caseName === "hit" ? "Ditemukan (hit)" : "Tidak ditemukan (miss)", false],
   ].map(([k, v, a]) => `<div class="summary-tile"><div class="k">${k}</div><div class="v${a ? " accent" : ""}">${v}</div></div>`).join("");
 
   // size chips
@@ -962,7 +962,7 @@ function renderBenchmark(report) {
   renderBenchCharts(report, caseName);
 
   $("benchCaption").textContent =
-    `Skenario ${caseName === "hit" ? "hit" : "miss"} · ${fmtInt(report.iterations)} iterasi × ${report.rounds} putaran per ukuran · ` +
+    `Skenario ${caseName === "best" ? "best" : caseName === "hit" ? "hit" : "miss"} · ${fmtInt(report.iterations)} iterasi × ${report.rounds} putaran per ukuran · ` +
     `sumber data: GET /api/benchmark`;
 }
 
@@ -1048,8 +1048,8 @@ function createBarChart(canvas) {
 
     const n = data.labels.length;
     const groupW = plotW / n;
-    const barW = Math.max(8, Math.min(30, groupW * 0.3));
-    const gap = 5;
+    const gap = data.series.length > 4 ? 3 : 5;
+    const barW = Math.max(3, Math.min(30, (groupW * 0.86 - (data.series.length - 1) * gap) / data.series.length));
 
     // hover highlight
     if (hover >= 0 && hover < n) {
@@ -1141,8 +1141,171 @@ function createBarChart(canvas) {
   return { setData(d) { data = d; hover = -1; draw(); } };
 }
 
+function createLineChart(canvas) {
+  const ctx = canvas.getContext("2d");
+  let data = null;
+  let hover = -1;
+  let geo = null;
+
+  function draw() {
+    if (!data || !data.labels.length) return;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 78, padR = 16, padT = 14, padB = 50;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    if (plotW <= 40 || plotH <= 40) return;
+
+    let maxV = 0;
+    data.labels.forEach((_, i) => {
+      data.series.forEach((s) => { maxV = Math.max(maxV, s.values[i] || 0); });
+    });
+    maxV = (maxV || 1) * 1.18;
+
+    const n = data.labels.length;
+    const stepX = n > 1 ? plotW / (n - 1) : 0;
+    const xAt = (i) => (n > 1 ? padL + stepX * i : padL + plotW / 2);
+    const yAt = (v) => padT + plotH - (v / maxV) * plotH;
+
+    ctx.font = '11px Inter, "Segoe UI", sans-serif';
+    ctx.textBaseline = "middle";
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + plotH - (plotH * i) / 4;
+      ctx.strokeStyle = "rgba(244,241,234,0.07)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+      ctx.fillStyle = "#A8B4B8";
+      ctx.textAlign = "right";
+      ctx.fillText(data.fmt((maxV * i) / 4), padL - 10, y);
+    }
+
+    ctx.save();
+    ctx.translate(14, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = "#A8B4B8";
+    ctx.textAlign = "center";
+    ctx.font = '10.5px Inter, "Segoe UI", sans-serif';
+    ctx.fillText(data.yLabel, 0, 0);
+    ctx.restore();
+
+    if (hover >= 0 && hover < n) {
+      const hx = xAt(hover);
+      ctx.fillStyle = "rgba(244,241,234,0.04)";
+      ctx.fillRect(Math.max(padL, hx - stepX / 2), padT, Math.min(stepX, plotW), plotH);
+      ctx.strokeStyle = "rgba(244,241,234,0.18)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hx, padT);
+      ctx.lineTo(hx, padT + plotH);
+      ctx.stroke();
+    }
+
+    data.series.forEach((s) => {
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      data.labels.forEach((_, i) => {
+        const x = xAt(i);
+        const y = yAt(s.values[i] || 0);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      data.labels.forEach((_, i) => {
+        const x = xAt(i);
+        const y = yAt(s.values[i] || 0);
+        ctx.beginPath();
+        ctx.arc(x, y, hover === i ? 4.5 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+        ctx.strokeStyle = "#101820";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    });
+
+    data.labels.forEach((label, i) => {
+      ctx.fillStyle = hover === i ? "#F4F1EA" : "#A8B4B8";
+      ctx.textAlign = "center";
+      ctx.font = '11px Inter, "Segoe UI", sans-serif';
+      ctx.fillText(fmtInt(label), xAt(i), padT + plotH + 20);
+    });
+
+    ctx.fillStyle = "rgba(168,180,184,.75)";
+    ctx.font = '10.5px Inter, "Segoe UI", sans-serif';
+    ctx.fillText("ukuran dataset", padL + plotW / 2, padT + plotH + 40);
+
+    geo = { padL, padT, plotW, plotH, stepX, n };
+
+    if (hover >= 0 && hover < n) {
+      const lines = data.series.map((s) => `${s.name}: ${data.fmt(s.values[hover] || 0)}`);
+      ctx.font = '12px Inter, "Segoe UI", sans-serif';
+      let tw = 0;
+      lines.forEach((l) => { tw = Math.max(tw, ctx.measureText(l).width); });
+      tw = Math.max(tw, ctx.measureText("Ukuran " + fmtInt(data.labels[hover])).width) + 28;
+      const th = 34 + lines.length * 18;
+
+      let tx = xAt(hover) + 16;
+      if (tx + tw > w - 8) tx = xAt(hover) - tw - 16;
+      const ty = padT + 8;
+
+      ctx.fillStyle = "rgba(10,16,21,0.96)";
+      roundRectPath(ctx, tx, ty, tw, th, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(244,241,234,0.14)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#F4F1EA";
+      ctx.font = '600 12px Inter, "Segoe UI", sans-serif';
+      ctx.fillText("Ukuran " + fmtInt(data.labels[hover]), tx + 14, ty + 18);
+
+      ctx.font = '12px Inter, "Segoe UI", sans-serif';
+      lines.forEach((l, li) => {
+        ctx.fillStyle = data.series[li].color;
+        ctx.fillRect(tx + 14, ty + 32 + li * 18 - 8, 8, 8);
+        ctx.fillStyle = "#DDE5E8";
+        ctx.fillText(l, tx + 28, ty + 32 + li * 18);
+      });
+    }
+  }
+
+  canvas.addEventListener("mousemove", (e) => {
+    if (!geo) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const i = geo.stepX > 0 ? Math.round((x - geo.padL) / geo.stepX) : 0;
+    const next = i >= 0 && i < geo.n ? i : -1;
+    if (next !== hover) { hover = next; draw(); }
+  });
+  canvas.addEventListener("mouseleave", () => { if (hover !== -1) { hover = -1; draw(); } });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => draw()).observe(canvas.parentElement);
+  } else {
+    window.addEventListener("resize", draw);
+  }
+
+  return { setData(d) { data = d; hover = -1; draw(); } };
+}
+
 const chartAvg = createBarChart($("chartAvg"));
 const chartTotal = createBarChart($("chartTotal"));
+const chartCases = createLineChart($("chartCases"));
 
 function renderBenchCharts(report, caseName) {
   const rows = rowsFor(report, caseName);
@@ -1166,6 +1329,33 @@ function renderBenchCharts(report, caseName) {
     series: [
       { name: "Iteratif", color: iterColor, values: rows.map((r) => r.it.totalNs) },
       { name: "Rekursif", color: recColor, values: rows.map((r) => r.rec.totalNs) },
+    ],
+  });
+
+  const bestRows = rowsFor(report, "best");
+  const avgRows = rowsFor(report, "hit");
+  const worstRows = rowsFor(report, "miss");
+
+  function nsBySize(list, key) {
+    return labels.map((size) => {
+      const found = list.find((r) => r.size === size);
+      if (!found) return 0;
+      const data = found[key];
+      return data ? data.avgNs : 0;
+    });
+  }
+
+  chartCases.setData({
+    labels,
+    yLabel: "ns / pencarian",
+    fmt: fmtNs,
+    series: [
+      { name: "Best iteratif", color: "#00C2A8", values: nsBySize(bestRows, "it") },
+      { name: "Best rekursif", color: "#7BE8D8", values: nsBySize(bestRows, "rec") },
+      { name: "Avg iteratif", color: "#F4F1EA", values: nsBySize(avgRows, "it") },
+      { name: "Avg rekursif", color: "#A8B4B8", values: nsBySize(avgRows, "rec") },
+      { name: "Worst iteratif", color: "#FF6B6B", values: nsBySize(worstRows, "it") },
+      { name: "Worst rekursif", color: "#FFA8A8", values: nsBySize(worstRows, "rec") },
     ],
   });
 }
